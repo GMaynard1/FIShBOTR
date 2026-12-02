@@ -3,13 +3,13 @@
 ##
 ## Purpose of script: Downloads the fishbot data from ERDDAP according to user inputs
 ##
-## Date Created: 2025-02-12
+## Date Created: 2026-12-02
 ##
 ## Software code created by U.S. Government employees is
 ## not subject to copyright in the United States
 ## (17 U.S.C. §105).
 ##
-## Email: george.maynard@noaa.gov
+## Email: sarah.salois@noaa.gov or george.maynard@noaa.gov
 ##
 ## ---------------------------
 ## Notes: This should be performance tested against rerddap if we go with .csv
@@ -17,61 +17,86 @@
 ## ---------------------------
 #' fishbot_download
 #' 
-#' First pass at this downloads a .csv file within a date range and bounding box
+#' Downloads a .csv file containing oceanographic variable of interest within a
+#' date range and specified area. 
 #'
-#' @param EPU the EPU of the dataset to download. Acceptable values include
-#'  'GOM' for Gulf of Maine, 'GB' for Georges Bank, or 'MAB' for Mid-Atlantic
-#'  Bight. The default value is NA (no bounding box applied).
-#' @param startDate The earliest date to return. Must be provided in the format yyyy-mm-dd.
-#'  No default value is provided. 
-#' @param endDate The latest date to return. Must be provided in the format yyyy-mm-dd.
-#'  No default value is provided. 
+#' @param coords The coordinates defining the subset of the dataset to download.
+#'  Values must be provided in the format lat_min, lat_max, lon_min, lon_max.
+#'  The default is to download the entire region (no bounding box applied).
+#' @param startDate The earliest date to return. Must be provided in the format 
+#'  yyyy-mm-dd. No default value is provided. 
+#' @param endDate The latest date to return. Must be provided in the format 
+#'  yyyy-mm-dd. No default value is provided. 
 #' 
 #' @return Returns a dataframe including the following variables
-#'    - time (yyyy-mm-dd)
-#'    - temperature (average bottom temperature of a cell in degrees C)
-#'    - temperature_min (minimum observed bottom temperature of a cell in degrees C)
-#'    - tempertaure_max (maximum observed bottom temperature of a cell in degrees C)
-#'    - temperature_std (standard deviation of bottom temperature in a cell in degrees C)
-#'    - temperature_count (number of observations of bottom temperature in a cell)
-#'    - data_source (which program contributed the observations)
-#'    - stat_area (NOAA statistical area the cell is in)
-#'    - depth (GEBCO depth of the cell in meters)
-#'    - latitude (NAD83 decimal degrees)
-#'    - longitude (NAD83 decimal degrees)
+#'    - time: yyyy-mm-dd (UTC)
+#'    - latitude: NAD83 (decimal degrees)
+#'    - longitude: NAD83 (decimal degrees)
+#'    - grid_id: Grid cell identifier
+#'    - depth: GEBCO depth of the cell in meters)
+#'    - stat_area: NOAA statistical area the cell is in)
+#'    - data_provider: Name of the program(s) contributing to observations in a cell
+#'    - fishery_dependent: Flag for fishery dependent/ independent source data
+#'    - temperature: Average bottom temperature of a cell (°C)
+#'    - temperature_min: Minimum observed bottom temperature of a cell (°C)
+#'    - temperature_max: Maximum observed bottom temperature of a cell (°C)
+#'    - temperature_std: Standard deviation of bottom temperature in a cell (°C)
+#'    - temperature_count: Number of observations of bottom temperature in a cell
+#'    - salinity: Average bottom salinity of a cell (Absolute salinity, g/kg)
+#'    - salinity_min: Minimum observed bottom salinity of a cell (g/kg)
+#'    - salinity_max: Maximum observed bottom salinity of a cell (g/kg)
+#'    - salinity_std: Standard deviation of bottom salinity of a cell (g/kg)
+#'    - salinity_count: Number of observations of bottom salinity in a cell
+#'    - dissolved_oxygen: Average bottom dissolved oxygen of a cell (mg/L)
+#'    - dissolved_oxygen_min: Minimum observed dissolved oxygen of a cell (mg/L)
+#'    - dissolved_oxygen_max: Maximum observed dissolved oxygen of a cell (mg/L)
+#'    - dissolved_oxygen_std: Standard deviation of bottom salinity of a cell (mg/L)
+#'    - dissolved_oxygen_count: Number of observations of bottom dissolved oxygen in a cell 
+#'    
+#'      
 #'
 #' @examples
 #'
 #' fishbot_download(
-#'   EPU = 'GOM',
+#'   coords = c(36,41.87264,-77.22503,-70), 
+#'   vars = c('temperature','salinity'),
 #'   startDate = '2023-08-01',
 #'   endDate = '2023-08-31'
 #'   )
 #'   
 #' @export
 
-fishbot_download=function(EPU=NA,startDate,endDate){
-  ## Select bounding box, if necessary
-  if(is.na(EPU)==FALSE){
-    coords=ifelse(
-      EPU=='GOM',
-      c(41.70484,44.58965,-71.09674,-67.66667),
-      ifelse(
-        EPU=='GB',
-        c(39.83,42.33,-70,-65.66),
-        ifelse(
-          EPU=='MAB',
-          c(36,41.87264,-77.22503,-70),
-          stop("\n EPU Not Recognized, please select 'GOM','SNE', or 'MAB' or leave blank \n")
-        )
-      )
-    )
-  } else {
-    coords=c(20,60,-40,-90)
+fishbot_download=function(coords = c(20,60,-90,-40),
+                          vars=c('temperature', 'salinity', 'dissolved_oxygen'),
+                          startDate,endDate){
+  ## Make sure dates are strings
+  if (!is.character(startDate) || !is.character(endDate)) {
+    stop("startDate and endDate must be character strings in 'YYYY-MM-DD' format.")
   }
+  ## Select subset if desired
+  if (!is.numeric(coords) || length(coords) != 4) {
+    stop("coords must be a numeric vector of length 4: c(lat_min, lat_max, lon_min, lon_max).")
+  }
+  if (coords[1] >= coords[2] || coords[3] >= coords[4]) {
+    stop("Invalid coords: ensure lat_min < lat_max and lon_min < lon_max.")
+  } 
+  vars <- match.arg(vars, choices = c('temperature', 
+                                      'salinity', 
+                                      'dissolved_oxygen'),
+                    several.ok = TRUE)
+  add_stats <- c('', '_min', '_max', '_std', '_count')
+  obs_vars <- as.vector(outer(vars, add_stats, paste0))
+  ancillary_vars <- c('time', 'latitude', 'longitude', 'grid_id', 
+                      'depth','stat_area','data_provider', 'fishery_dependent')
+  all_vars <- c(ancillary_vars, obs_vars)
+ 
   ## Paste parameters together to create URL
+  base_url <- 'https://erddap.ondeckdata.com/erddap/tabledap/fishbot_realtime.csvp?'
+  var_string <- URLencode(paste(all_vars, collapse = ','), reserved = TRUE)
   url=paste0(
-    "https://erddap.ondeckdata.com/erddap/tabledap/fishbot_realtime.csvp?time%2Ctemperature%2Ctemperature_min%2Ctemperature_max%2Ctemperature_std%2Ctemperature_count%2Cdata_source%2Cgrid_id%2Cstat_area%2Cdepth%2Clatitude%2Clongitude&time%3E=",
+    base_url, 
+    var_string,
+    '&time%3E=',
     startDate,
     "T00%3A00%3A00Z&time%3C=",
     endDate,
@@ -80,10 +105,12 @@ fishbot_download=function(EPU=NA,startDate,endDate){
     "&latitude%3C=",
     coords[2],
     "&longitude%3E=",
-    coords[4],
+    coords[3],
     "&longitude%3C=",
-    coords[3]
+    coords[4]
   )
   data=read.csv(url)
   return(data)
 }
+
+

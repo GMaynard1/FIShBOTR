@@ -4,42 +4,61 @@
 \alias{fishbot_download}
 \title{fishbot_download}
 \usage{
-fishbot_download(EPU = NA, startDate, endDate)
+fishbot_download(
+  coords = c(20, 60, -90, -40),
+  vars = c("temperature", "salinity", "dissolved_oxygen"),
+  startDate,
+  endDate
+)
 }
 \arguments{
-\item{EPU}{the EPU of the dataset to download. Acceptable values include
-'GOM' for Gulf of Maine, 'GB' for Georges Bank, or 'MAB' for Mid-Atlantic
-Bight. The default value is NA (no bounding box applied).}
+\item{coords}{the coordinates defining the subset of the dataset to download.
+Values must be provided in the format lat_min, lat_max, lon_min, lon_max.
+The default is to download the entire region (no bounding box applied).}
 
-\item{startDate}{The earliest date to return. Must be provided in the format yyyy-mm-dd.
-No default value is provided.}
+\item{startDate}{The earliest date to return. Must be provided in the format
+yyyy-mm-dd. No default value is provided.}
 
-\item{endDate}{The latest date to return. Must be provided in the format yyyy-mm-dd.
-No default value is provided.}
+\item{endDate}{The latest date to return. Must be provided in the format
+yyyy-mm-dd. No default value is provided.}
 }
 \value{
 Returns a dataframe including the following variables
 \itemize{
-\item time (yyyy-mm-dd)
-\item temperature (average bottom temperature of a cell in degrees C)
-\item temperature_min (minimum observed bottom temperature of a cell in degrees C)
-\item tempertaure_max (maximum observed bottom temperature of a cell in degrees C)
-\item temperature_std (standard deviation of bottom temperature in a cell in degrees C)
-\item temperature_count (number of observations of bottom temperature in a cell)
-\item data_source (which program contributed the observations)
-\item stat_area (NOAA statistical area the cell is in)
-\item depth (GEBCO depth of the cell in meters)
-\item latitude (NAD83 decimal degrees)
-\item longitude (NAD83 decimal degrees)
+\item time: yyyy-mm-dd (UTC)
+\item latitude: NAD83 (decimal degrees)
+\item longitude: NAD83 (decimal degrees)
+\item grid_id: Grid cell identifier
+\item depth: GEBCO depth of the cell in meters)
+\item stat_area: NOAA statistical area the cell is in)
+\item data_provider: Name of the program(s) contributing to observations in a cell
+\item fishery_dependent: Flag for fishery dependent/ independent source data
+\item temperature: Average bottom temperature of a cell (°C)
+\item temperature_min: Minimum observed bottom temperature of a cell (°C)
+\item temperature_max: Maximum observed bottom temperature of a cell (°C)
+\item temperature_std: Standard deviation of bottom temperature in a cell (°C)
+\item temperature_count: Number of observations of bottom temperature in a cell
+\item salinity: Average bottom salinity of a cell (Absolute salinity, g/kg)
+\item salinity_min: Minimum observed bottom salinity of a cell (g/kg)
+\item salinity_max: Maximum observed bottom salinity of a cell (g/kg)
+\item salinity_std: Standard deviation of bottom salinity of a cell (g/kg)
+\item salinity_count: Number of observations of bottom salinity in a cell
+\item dissolved_oxygen: Average bottom dissolved oxygen of a cell (mg/L)
+\item dissolved_oxygen_min: Minimum observed dissolved oxygen of a cell (mg/L)
+\item dissolved_oxygen_max: Maximum observed dissolved oxygen of a cell (mg/L)
+\item dissolved_oxygen_std: Standard deviation of bottom salinity of a cell (mg/L)
+\item dissolved_oxygen_count: Number of observations of bottom dissolved oxygen in a cell
 }
 }
 \description{
-First pass at this downloads a .csv file within a date range and bounding box
+Downloads a .csv file containing oceanographic variable of interest within a
+date range and specified area.
 }
 \examples{
 
 fishbot_download(
-  EPU = 'GOM',
+  coords = c(36,41.87264,-77.22503,-70), 
+  vars = c('temperature','salinity'),
   startDate = '2023-08-01',
   endDate = '2023-08-31'
   )
