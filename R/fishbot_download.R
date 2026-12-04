@@ -22,11 +22,14 @@
 #'
 #' @param coords The coordinates defining the subset of the dataset to download.
 #'  Values must be provided in the format lat_min, lat_max, lon_min, lon_max.
-#'  The default is to download the entire region (no bounding box applied).
+#'  The default is to download the entire region c(20,60,-90,-40).
+#' @param vars Character vector of variables to download. Valid options are 
+#'  'temperature', 'salinity', and 'dissolved_oxygen' (or any combination thereof).
+#'   Required; no default value is provided. 
 #' @param startDate The earliest date to return. Must be provided in the format 
-#'  yyyy-mm-dd. No default value is provided. 
+#'  yyyy-mm-dd. Required; no default value is provided. 
 #' @param endDate The latest date to return. Must be provided in the format 
-#'  yyyy-mm-dd. No default value is provided. 
+#'  yyyy-mm-dd. Required; no default value is provided. 
 #' 
 #' @return Returns a dataframe including the following variables
 #'    - time: yyyy-mm-dd (UTC)
