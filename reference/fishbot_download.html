@@ -62,19 +62,25 @@ date range and specified area.</p>
 
 
 <dl><dt id="arg-coords">coords<a class="anchor" aria-label="anchor" href="#arg-coords"></a></dt>
-<dd><p>the coordinates defining the subset of the dataset to download.
+<dd><p>The coordinates defining the subset of the dataset to download.
 Values must be provided in the format lat_min, lat_max, lon_min, lon_max.
-The default is to download the entire region (no bounding box applied).</p></dd>
+The default is to download the entire region c(20,60,-90,-40).</p></dd>
+
+
+<dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
+<dd><p>Character vector of variables to download. Valid options are
+'temperature', 'salinity', and 'dissolved_oxygen' (or any combination thereof).
+Required; no default value is provided.</p></dd>
 
 
 <dt id="arg-startdate">startDate<a class="anchor" aria-label="anchor" href="#arg-startdate"></a></dt>
 <dd><p>The earliest date to return. Must be provided in the format
-yyyy-mm-dd. No default value is provided.</p></dd>
+yyyy-mm-dd. Required; no default value is provided.</p></dd>
 
 
 <dt id="arg-enddate">endDate<a class="anchor" aria-label="anchor" href="#arg-enddate"></a></dt>
 <dd><p>The latest date to return. Must be provided in the format
-yyyy-mm-dd. No default value is provided.</p></dd>
+yyyy-mm-dd. Required; no default value is provided.</p></dd>
 
 </dl></div>
     <div class="section level2">
